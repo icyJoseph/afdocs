@@ -1136,6 +1136,66 @@ Configure the following settings in your email provider dashboard panel.
     expect(pageResults[0].missingSegments).toBe(0);
   });
 
+  it('handles blockquoted list items with emphasis correctly', async () => {
+    // A line like `> * **foo**` previously left an orphan asterisk because
+    // the blockquote strip ran after the bullet/emphasis strips.
+    const html = `<html><body><main>
+      <h1>Demonstration</h1>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.</p>
+      <blockquote>
+        <p><strong>Note</strong>: lorem ipsum dolor sit amet consectetur adipiscing elit.</p>
+        <ul>
+          <li><strong>Item one</strong>: lorem ipsum dolor sit amet consectetur adipiscing elit.</li>
+          <li><strong>Item two</strong>: sed do eiusmod tempor incididunt ut labore et dolore magna.</li>
+          <li><strong>Item three</strong>: ut enim ad minim veniam quis nostrud exercitation ullamco.</li>
+          <li><strong>Item four</strong>: laboris nisi ut aliquip ex ea commodo consequat duis aute.</li>
+          <li><strong>Item five</strong>: irure dolor in reprehenderit in voluptate velit esse cillum.</li>
+          <li><strong>Item six</strong>: dolore eu fugiat nulla pariatur excepteur sint occaecat.</li>
+          <li><strong>Item seven</strong>: cupidatat non proident sunt in culpa qui officia deserunt.</li>
+          <li><strong>Item eight</strong>: mollit anim id est laborum sed ut perspiciatis unde omnis.</li>
+          <li><strong>Item nine</strong>: iste natus error sit voluptatem accusantium doloremque.</li>
+          <li><strong>Item ten</strong>: laudantium totam rem aperiam eaque ipsa quae ab illo.</li>
+        </ul>
+      </blockquote>
+    </main></body></html>`;
+
+    const markdown = `# Demonstration
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.
+
+> **Note**: lorem ipsum dolor sit amet consectetur adipiscing elit.
+>
+> * **Item one**: lorem ipsum dolor sit amet consectetur adipiscing elit.
+> * **Item two**: sed do eiusmod tempor incididunt ut labore et dolore magna.
+> * **Item three**: ut enim ad minim veniam quis nostrud exercitation ullamco.
+> * **Item four**: laboris nisi ut aliquip ex ea commodo consequat duis aute.
+> * **Item five**: irure dolor in reprehenderit in voluptate velit esse cillum.
+> * **Item six**: dolore eu fugiat nulla pariatur excepteur sint occaecat.
+> * **Item seven**: cupidatat non proident sunt in culpa qui officia deserunt.
+> * **Item eight**: mollit anim id est laborum sed ut perspiciatis unde omnis.
+> * **Item nine**: iste natus error sit voluptatem accusantium doloremque.
+> * **Item ten**: laudantium totam rem aperiam eaque ipsa quae ab illo.`;
+
+    const url = 'http://mcp-blockquote-bullets.local/page';
+
+    server.use(
+      http.get(
+        url,
+        () =>
+          new HttpResponse(html, {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      ),
+    );
+
+    const ctx = makeCtx([{ url, markdown, htmlBody: html }], 'mcp-blockquote-bullets.local');
+    const result = await check.run(ctx);
+    expect(result.status).toBe('pass');
+    const pageResults = result.details?.pageResults as Array<{ missingSegments: number }>;
+    expect(pageResults[0].missingSegments).toBe(0);
+  });
+
   // --- Session 3 regression tests ---
 
   it('strips CSS-in-JS style blocks inside pre elements', async () => {

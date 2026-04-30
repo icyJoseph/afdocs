@@ -467,6 +467,12 @@ function extractMarkdownText(markdown: string): string {
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     // Remove reference-style link definitions
     .replace(/^\[.*?\]:\s+.*$/gm, '')
+    // Remove blockquote markers BEFORE list bullets and emphasis. A
+    // blockquoted list item like `> * **foo**` would otherwise leave the
+    // bullet `*` in place (the bullet regex requires whitespace before the
+    // marker) and the greedy emphasis pass would then pair the bullet `*`
+    // with the leading `**`, leaving an orphan asterisk in the output.
+    .replace(/^>\s?/gm, '')
     // Remove list bullets/numbers (before emphasis, so leading * isn't
     // misinterpreted as an emphasis marker)
     .replace(/^[\s]*[-*+]\s+/gm, '')
@@ -478,8 +484,6 @@ function extractMarkdownText(markdown: string): string {
     // that appear as plain text (not inside backticks).
     .replace(/(\*{1,3})(.*?)\1/g, '$2')
     .replace(/(?<!\w)(_{1,3})(.*?)\1(?!\w)/g, '$2')
-    // Remove blockquote markers
-    .replace(/^>\s?/gm, '')
     // Remove horizontal rules
     .replace(/^[-*_]{3,}$/gm, '');
 
