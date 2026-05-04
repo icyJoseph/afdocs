@@ -102,13 +102,19 @@ function analyzeFences(content: string): { fenceCount: number; issues: FenceIssu
     const containerIndent = listStack.length ? listStack[listStack.length - 1] : 0;
     const containerStripped = stripUpTo(stripped, containerIndent);
 
-    // Skip fences inside markdown table cells (e.g. "``` | ```" or "| ```")
-    // These aren't real CommonMark fences — multi-line table cells are a vendor extension
-    if (containerStripped.includes('|')) continue;
-
     const match = FENCE_RE.exec(containerStripped);
 
     if (match) {
+      // Skip fences inside markdown table cells (multi-line table cells are
+      // a vendor extension, not real CommonMark). Table cells either pack
+      // multiple fences onto one line ("``` | ```") or trail off with a
+      // pipe ("``` |"). A bare info string containing `|` (e.g. `\`\`\`a|b`)
+      // is legitimate CommonMark and must not be skipped.
+      const afterFence = match[5] ?? '';
+      const isTableCellShape =
+        afterFence.includes('```') || afterFence.includes('~~~') || /\|\s*$/.test(stripped);
+      if (isTableCellShape) continue;
+
       const char = match[3] ? '`' : '~';
       const length = (match[3] || match[4]).length;
       const info = (match[5] || '').trim();

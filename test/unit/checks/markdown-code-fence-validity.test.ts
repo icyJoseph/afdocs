@@ -398,6 +398,16 @@ describe('markdown-code-fence-validity', () => {
     expect(result.details?.unclosedCount).toBe(1);
   });
 
+  it('does not skip a fence just because its info string contains a pipe', async () => {
+    const md = ['```a|b', 'content', '```'].join('\n');
+    const result = await check.run(
+      makeCtx([{ url: 'http://test.local/page', content: md, source: 'md-url' }]),
+    );
+    expect(result.status).toBe('pass');
+    expect(result.details?.totalFences).toBe(1);
+    expect(result.details?.unclosedCount).toBe(0);
+  });
+
   it('handles nested-looking fences correctly', async () => {
     // A 4-backtick fence containing a 3-backtick fence
     const md = '# Hello\n\n````\n```\ninner\n```\n````\n';
